@@ -421,6 +421,8 @@ SUPPORTED_BOARDS = (
         smp_cores=4,
         kernel_options={
             "KernelPlatform": "hifive-p550",
+            "KernelRiscVHypervisorSupport": True,
+            "KernelRiscVNumVTimers": 1,
         },
     ),
     BoardInfo(
