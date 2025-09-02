@@ -346,7 +346,7 @@ pub struct ObjectSizes {
     pub large_page: u64,
     pub small_page: u64,
     pub asid_pool: u64,
-    // Optional as vCPU is not supported on RISC-V.
+    // Optional as vCPU exists only in hypervisor configurations.
     pub vcpu: Option<u64>,
 }
 
@@ -457,8 +457,11 @@ impl Config {
         let hypervisor = match arch {
             Arch::Aarch64 => json_str_as_bool(&kernel_config_json, "ARM_HYPERVISOR_SUPPORT")?,
             Arch::X86_64 => json_str_as_bool(&kernel_config_json, "VTX")?,
-            // Hypervisor mode is not available on RISC-V
-            _ => false,
+            // A kernel without the RISC-V hypervisor extension has no such option.
+            Arch::Riscv64 => {
+                kernel_config_json.get("RISCV_HYPERVISOR_SUPPORT").is_some()
+                    && json_str_as_bool(&kernel_config_json, "RISCV_HYPERVISOR_SUPPORT")?
+            }
         };
 
         let iommu = match arch {
@@ -720,8 +723,7 @@ impl ObjectType {
             ObjectType::LargePage => Some(object_sizes.large_page),
             ObjectType::SmallPage => Some(object_sizes.small_page),
             ObjectType::Vcpu => match config.arch {
-                Arch::Aarch64 | Arch::X86_64 => Some(object_sizes.vcpu.unwrap()),
-                _ => panic!("Unexpected architecture asking for vCPU size bits"),
+                Arch::Aarch64 | Arch::X86_64 | Arch::Riscv64 => Some(object_sizes.vcpu.unwrap()),
             },
             ObjectType::AsidPool => Some(object_sizes.asid_pool),
             _ => None,

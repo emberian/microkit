@@ -332,6 +332,10 @@ SUPPORTED_BOARDS = (
         kernel_options={
             "KernelPlatform": "qemu-riscv-virt",
             "QEMU_MEMORY": "2048",
+            "KernelRiscvExtD": True,
+            "KernelRiscvExtF": True,
+            "KernelRiscVHypervisorSupport": True,
+            "KernelRiscVNumVTimers": 1,
         },
     ),
     BoardInfo(
