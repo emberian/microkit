@@ -37,8 +37,11 @@ ifeq ($(ARCH),aarch64)
 	CFLAGS_ARCH := $(CFLAGS_AARCH64)
 	ARCH_DIR := aarch64
 else ifeq ($(ARCH),riscv64)
-	ASM_FLAGS := -march=rv64imafdc_zicsr_zifencei -mabi=lp64d
-	CFLAGS_RISCV64 := -mcmodel=medany -march=rv64imafdc_zicsr_zifencei -mabi=lp64d
+	# The kernel's FPU configuration decides the float ABI (build_sdk.py passes them).
+	RISCV_MARCH ?= rv64imafdc_zicsr_zifencei
+	RISCV_MABI ?= lp64d
+	ASM_FLAGS := -march=$(RISCV_MARCH) -mabi=$(RISCV_MABI)
+	CFLAGS_RISCV64 := -mcmodel=medany -march=$(RISCV_MARCH) -mabi=$(RISCV_MABI)
 	CFLAGS_ARCH := $(CFLAGS_RISCV64)
 	ARCH_DIR := riscv
 else ifeq ($(ARCH),x86_64)

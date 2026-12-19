@@ -100,8 +100,6 @@ class KernelArch(IntEnum):
     def rust_toolchain(self) -> str:
         if self == KernelArch.AARCH64:
             return f"aarch64-unknown-none"
-        elif self == KernelArch.RISCV64:
-            return f"riscv64gc-unknown-none-elf"
         elif self == KernelArch.X86_64:
             return f"x86_64-unknown-none"
         else:
@@ -147,6 +145,28 @@ class BoardInfo:
     loader_link_address: Optional[int]
     kernel_options: KERNEL_OPTIONS
     smp_cores: Optional[int] = None
+
+
+def riscv_isa(sdk_dir: Path, board: BoardInfo, config: "ConfigInfo") -> Tuple[str, str, str]:
+    """-march, -mabi and Rust target of the code that runs on a RISC-V kernel.
+
+    The float ABI follows the kernel's FPU configuration (KernelRiscvExtF/D,
+    on by default): user code built for lp64d cannot run on a hart without D.
+    """
+    gen_config = sdk_dir / "board" / board.name / config.name / "include" / "kernel" / "gen_config.json"
+    with open(gen_config, "r") as f:
+        kernel_config = json.load(f)
+    if kernel_config.get("RISCV_EXT_D", False):
+        return ("rv64imafdc_zicsr_zifencei", "lp64d", "riscv64gc-unknown-none-elf")
+    if kernel_config.get("RISCV_EXT_F", False):
+        raise Exception(f"board {board.name}: F without D has no Rust target")
+    return ("rv64imac_zicsr_zifencei", "lp64", "riscv64imac-unknown-none-elf")
+
+
+def rust_target(sdk_dir: Path, board: BoardInfo, config: "ConfigInfo") -> str:
+    if board.arch.is_riscv():
+        return riscv_isa(sdk_dir, board, config)[2]
+    return board.arch.rust_toolchain()
 
 
 @dataclass
@@ -332,8 +352,8 @@ SUPPORTED_BOARDS = (
         kernel_options={
             "KernelPlatform": "qemu-riscv-virt",
             "QEMU_MEMORY": "2048",
-            "KernelRiscvExtD": True,
-            "KernelRiscvExtF": True,
+            "KernelRiscvExtD": False,
+            "KernelRiscvExtF": False,
             "KernelRiscVHypervisorSupport": True,
         },
     ),
@@ -870,6 +890,10 @@ def build_lib_component(
     if board.gcc_cpu is not None:
         defines_str += f" GCC_CPU={board.gcc_cpu}"
 
+    if board.arch.is_riscv():
+        (march, mabi, _) = riscv_isa(sdk_dir, board, config)
+        defines_str += f" RISCV_MARCH={march} RISCV_MABI={mabi}"
+
     r = system(
         f"{defines_str} make -C {component_name}"
     )
@@ -914,7 +938,7 @@ def build_initialiser(
 ) -> None:
     sel4_src_dir = build_dir / board.name / config.name / "sel4" / "install"
 
-    cargo_target = board.arch.rust_toolchain()
+    cargo_target = rust_target(sdk_dir, board, config)
 
     dest = (
         sdk_dir / "board" / board.name / config.name / "elf" / f"{component_name}.elf"
