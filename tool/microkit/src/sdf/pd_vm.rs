@@ -822,7 +822,9 @@ impl VirtualMachine {
         xml_sdf: &SystemDescriptionFile,
         node: &dyn SdfNode,
     ) -> Result<VirtualMachine, String> {
-        if config.arch == Arch::Aarch64 {
+        // On x86 a vCPU runs on its VMM's own thread; elsewhere each vCPU is a
+        // thread of its own with its own scheduling parameters.
+        if config.arch != Arch::X86_64 {
             check_attributes(xml_sdf, node, &["name", "budget", "period", "priority"])?;
         } else {
             check_attributes(xml_sdf, node, &["name"])?;
@@ -830,7 +832,7 @@ impl VirtualMachine {
 
         let name = Rc::from(checked_lookup(xml_sdf, node, "name")?);
 
-        let sched_params = if config.arch == Arch::Aarch64 {
+        let sched_params = if config.arch != Arch::X86_64 {
             // If we do not have an explicit budget the period is equal to the default budget.
             let budget: u64 =
                 sdf_parse_attribute(xml_sdf, node, "budget")?.unwrap_or(BUDGET_DEFAULT);

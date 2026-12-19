@@ -879,6 +879,16 @@ static void monitor(void)
             break;
         }
 #endif
+#ifdef CONFIG_RISCV_HYPERVISOR_SUPPORT
+        case seL4_Fault_VCPUFault: {
+            puts("MON|ERROR: received vCPU fault with cause: ");
+            puthex64(seL4_GetMR(seL4_VCPUFault_Cause));
+            puts(" data: ");
+            puthex64(seL4_GetMR(seL4_VCPUFault_Data));
+            puts("\n");
+            break;
+        }
+#endif
         default:
             puts("MON|ERROR: Unknown fault\n");
             puthex64(label);
