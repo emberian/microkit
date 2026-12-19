@@ -335,7 +335,6 @@ SUPPORTED_BOARDS = (
             "KernelRiscvExtD": True,
             "KernelRiscvExtF": True,
             "KernelRiscVHypervisorSupport": True,
-            "KernelRiscVNumVTimers": 1,
         },
     ),
     BoardInfo(
@@ -422,7 +421,6 @@ SUPPORTED_BOARDS = (
         kernel_options={
             "KernelPlatform": "hifive-p550",
             "KernelRiscVHypervisorSupport": True,
-            "KernelRiscVNumVTimers": 1,
         },
     ),
     BoardInfo(
