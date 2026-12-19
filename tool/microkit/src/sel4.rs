@@ -322,7 +322,7 @@ pub struct PlatformConfig {
 pub struct AddressSpaceConstants {
     pub page_table_index_bits: u64,
     #[serde(default)]
-    /// Only included for aarch64 builds
+    /// Only included for aarch64 builds and RISC-V builds with the hypervisor extension
     pub vspace_index_bits: Option<u64>,
     #[serde(default)]
     // Only included for x86 VT-D builds
@@ -632,6 +632,12 @@ impl Config {
                 "Error: An Aarch64 build should have seL4_VSpaceIndexBits defined
                     by seL4, captured in tool/microkit/address_space_constants.h",
             )
+        } else if self.arch == Arch::Riscv64 && level == self.vspace_root_level() {
+            // With the hypervisor extension seL4 defines seL4_VSpaceIndexBits: a VSpace is a
+            // G-stage table whose root (Sv39x4) has two more bits of index than a page table.
+            self.address_space_constants
+                .vspace_index_bits
+                .unwrap_or(self.address_space_constants.page_table_index_bits)
         } else {
             self.address_space_constants.page_table_index_bits
         }

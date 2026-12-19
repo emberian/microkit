@@ -13,11 +13,11 @@ members = [
 
 [workspace.dependencies.sel4-capdl-initializer]
 git = "https://github.com/emberian/rust-sel4"
-rev = "22852f21c30c4fdceab2c46f24d9076c563f3fb1"
+rev = "4a6bb2e988e8f4b5756b2f872a461e1bb21ef351"
 
 [workspace.dependencies.sel4-capdl-initializer-types]
 git = "https://github.com/emberian/rust-sel4"
-rev = "22852f21c30c4fdceab2c46f24d9076c563f3fb1"
+rev = "4a6bb2e988e8f4b5756b2f872a461e1bb21ef351"
 
 [profile.release.package.microkit-tool]
 strip = true
